@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ref-1",
+    "authors": ["Smith, John A.", "Doe, Jane"],
+    "title": "Advances in dental ceramic bonding",
+    "journal": "Journal of Dental Research",
+    "volume": "102",
+    "pages": "123-130",
+    "year": 2023,
+    "doi": "10.1177/00220345231234567",
+    "pmid": "37123456"
+  },
+  {
+    "id": "ref-2",
+    "authors": ["Garcia, Maria"],
+    "title": "Open dataset for enamel microstructure imaging",
+    "journal": "Zenodo",
+    "year": 2024,
+    "doi": "10.5281/zenodo.9999999"
+  },
+  {
+    "id": "ref-3",
+    "authors": ["Patel, Arun", "Kim, Soo"],
+    "title": "Surface conditioning of zirconia restorations",
+    "journal": "Dental Materials",
+    "volume": "39",
+    "pages": "45-52",
+    "year": 2022
+  }
+]
