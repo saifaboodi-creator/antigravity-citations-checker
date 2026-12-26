@@ -1,0 +1,88 @@
+{
+  "status": "ok",
+  "message": {
+    "DOI": "10.4012/dmj.25.632",
+    "title": [
+      "Retraction：Effects of Welding Pulse Energy and Fluoride Ion on the Cracking Susceptibility and Fatigue Behavior of Nd:YAG Laser-welded Cast Titanium Joints"
+    ],
+    "subtitle": [],
+    "author": [
+      {
+        "given": "Her-Hsiung",
+        "family": "HUANG"
+      },
+      {
+        "given": "Mau-Chin",
+        "family": "LIN"
+      },
+      {
+        "given": "Chien-Chan",
+        "family": "LIN"
+      },
+      {
+        "given": "Sheng-Chieh",
+        "family": "LIN"
+      },
+      {
+        "given": "Chii-Chih",
+        "family": "HSU"
+      },
+      {
+        "given": "Fang-Lung",
+        "family": "CHEN"
+      },
+      {
+        "given": "Shyh-Yuan",
+        "family": "LEE"
+      },
+      {
+        "given": "Chun-Cheng",
+        "family": "HUNG"
+      }
+    ],
+    "container-title": [
+      "Dental Materials Journal"
+    ],
+    "short-container-title": [
+      "Dent. Mater. J."
+    ],
+    "volume": "25",
+    "page": "632-640",
+    "issued": {
+      "date-parts": [
+        [
+          2006
+        ]
+      ]
+    },
+    "published-print": {
+      "date-parts": [
+        [
+          2006
+        ]
+      ]
+    },
+    "updated-by": [
+      {
+        "DOI": "10.4012/dmj.25.632-e",
+        "type": "retraction",
+        "label": "Retraction",
+        "source": "retraction-watch",
+        "updated": {
+          "date-parts": [
+            [
+              2013,
+              2,
+              1
+            ]
+          ],
+          "date-time": "2013-02-01T00:00:00Z",
+          "timestamp": 1359676800000
+        },
+        "record-id": "3834"
+      }
+    ],
+    "relation": {},
+    "type": "journal-article"
+  }
+}

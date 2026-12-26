@@ -172,6 +172,10 @@ def main(argv: Sequence[str] | None = None, *, checker: CitationChecker | None =
         print(f"Error reading input '{args.input}': {exc}", file=sys.stderr)
         return EXIT_USAGE
 
+    if not citations:
+        print(f"Error: no references found in '{args.input}'; nothing was checked.", file=sys.stderr)
+        return EXIT_USAGE
+
     active_checker = checker or CitationChecker(
         crossref_client=CrossrefClient(timeout=args.timeout, mailto=args.mailto),
         doi_client=DoiContentNegotiationClient(timeout=args.timeout),

@@ -6,6 +6,7 @@ import http.client
 import json
 import re
 import socket
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -91,6 +92,75 @@ def default_http_get(url: str, headers: dict[str, str], timeout: float) -> HttpR
         raise NetworkError(url, f"Network request failed: {exc}") from exc
 
 
+RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+DEFAULT_MAX_RETRIES = 4
+MAX_RETRY_WAIT = 60.0
+
+
+def _service_and_interval(url: str) -> tuple[str, float]:
+    """Return a throttling key and the minimum seconds between requests to it."""
+    parsed = urllib.parse.urlsplit(url)
+    host = parsed.netloc.lower()
+    if host == "api.crossref.org":
+        # Crossref reports 5 requests/s for single records; searches are costlier.
+        if parsed.path.rstrip("/") == "/works":
+            return host + "/search", 1.0
+        return host, 0.25
+    if host == "eutils.ncbi.nlm.nih.gov":
+        return host, 0.35  # NCBI allows 3 requests/s without an API key.
+    return host, 0.2
+
+
+class RateLimitedHttpGet:
+    """Wrap an HttpGet: space out requests per service and retry when throttled.
+
+    Transport failures (NetworkError) are not retried, so an offline run fails quickly.
+    """
+
+    def __init__(
+        self,
+        http_get: HttpGet = default_http_get,
+        *,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.http_get = http_get
+        self.max_retries = max_retries
+        self._sleep = sleep
+        self._clock = clock
+        self._last_request: dict[str, float] = {}
+
+    def __call__(self, url: str, headers: dict[str, str], timeout: float) -> HttpResponse:
+        service, interval = _service_and_interval(url)
+        attempt = 0
+        while True:
+            last = self._last_request.get(service)
+            if last is not None:
+                wait = last + interval - self._clock()
+                if wait > 0:
+                    self._sleep(wait)
+            try:
+                resp = self.http_get(url, headers, timeout)
+            finally:
+                self._last_request[service] = self._clock()
+            if resp.status not in RETRY_STATUSES or attempt >= self.max_retries:
+                return resp
+            self._sleep(self._retry_wait(resp, attempt))
+            attempt += 1
+
+    @staticmethod
+    def _retry_wait(resp: HttpResponse, attempt: int) -> float:
+        for name, value in (resp.headers or {}).items():
+            if name.lower() == "retry-after" and value.strip().isdigit():
+                return min(max(float(value), 1.0), MAX_RETRY_WAIT)
+        return min(2.0 * 2**attempt, MAX_RETRY_WAIT)
+
+
+# Shared by all clients by default, so limits hold across them.
+polite_http_get = RateLimitedHttpGet()
+
+
 def _build_user_agent(user_agent: str | None = None, mailto: str | None = None) -> str:
     base = user_agent or DEFAULT_USER_AGENT
     if mailto and "mailto:" not in base.lower():
@@ -150,26 +220,47 @@ def _format_csl_author(entry: Any) -> str:
     return ""
 
 
-def _detect_csl_retraction(data: dict[str, Any], title: str | None) -> tuple[bool, list[str], bool]:
+def _is_retraction_type(update_type: str) -> bool:
+    return any(word in update_type for word in ("retract", "withdraw", "removal"))
+
+
+def _detect_csl_retraction(
+    data: dict[str, Any], title: str | None
+) -> tuple[bool, list[str], bool, str | None]:
+    """Return (retracted, reasons, expression_of_concern, notice_for).
+
+    Crossref puts ``updated-by`` on the affected paper and ``update-to`` on the
+    notice that announces the change. ``notice_for`` is set for such a notice.
+    """
     reasons: list[str] = []
     concern = False
+    notice_for: str | None = None
+    own_doi = normalize_doi(data.get("DOI") or data.get("doi"))
 
-    # Crossref update-to metadata (official retraction / withdrawal notices)
-    updates = data.get("update-to")
-    if isinstance(updates, list):
-        for upd in updates:
-            if not isinstance(upd, dict):
-                continue
-            upd_type = str(upd.get("type") or "").strip().lower()
-            upd_label = str(upd.get("label") or upd_type).strip()
-            upd_doi = upd.get("DOI")
-            if "retract" in upd_type or "withdraw" in upd_type:
-                detail = f"update-to type '{upd_label}'"
-                if upd_doi:
-                    detail += f" (notice DOI: {upd_doi})"
+    updated_by = data.get("updated-by")
+    for upd in updated_by if isinstance(updated_by, list) else []:
+        if not isinstance(upd, dict):
+            continue
+        upd_type = str(upd.get("type") or "").strip().lower()
+        if _is_retraction_type(upd_type):
+            detail = f"updated-by type '{upd.get('label') or upd_type}'"
+            if upd.get("DOI"):
+                detail += f" (notice DOI: {upd['DOI']})"
+            if detail not in reasons:  # publisher and Retraction Watch may both list it
                 reasons.append(detail)
-            elif "concern" in upd_type:
-                concern = True
+        elif "concern" in upd_type:
+            concern = True
+
+    update_to = data.get("update-to")
+    for upd in update_to if isinstance(update_to, list) else []:
+        if not isinstance(upd, dict) or not _is_retraction_type(str(upd.get("type") or "").lower()):
+            continue
+        target = normalize_doi(upd.get("DOI"))
+        if target and target == own_doi:
+            # Some publishers reuse the paper's own DOI for the notice.
+            reasons.append(f"update-to type '{upd.get('label') or upd.get('type')}' (same DOI)")
+        else:
+            notice_for = target or "an unnamed paper"
 
     # Crossref / CSL relation metadata
     relation = data.get("relation")
@@ -184,13 +275,13 @@ def _detect_csl_retraction(data: dict[str, Any], title: str | None) -> tuple[boo
             concern = True
 
     # Fallback: explicit retraction prefix/tag in title
-    if title:
+    if title and not notice_for:
         if _RETRACTED_TITLE_RE.search(title) or _RETRACTED_INLINE_RE.search(title):
             reasons.append("title marked as retracted")
         elif _CONCERN_TITLE_RE.search(title):
             concern = True
 
-    return bool(reasons), reasons, concern
+    return bool(reasons), reasons, concern, notice_for
 
 
 def parse_csl_work(data: dict[str, Any], source: str) -> WorkMetadata:
@@ -222,7 +313,7 @@ def parse_csl_work(data: dict[str, Any], source: str) -> WorkMetadata:
         else None
     )
 
-    retracted, retraction_reasons, concern = _detect_csl_retraction(data, title)
+    retracted, retraction_reasons, concern, notice_for = _detect_csl_retraction(data, title)
 
     return WorkMetadata(
         source=source,
@@ -238,6 +329,7 @@ def parse_csl_work(data: dict[str, Any], source: str) -> WorkMetadata:
         retracted=retracted,
         retraction_reasons=retraction_reasons,
         expression_of_concern=concern,
+        notice_for=notice_for,
         raw=data,
     )
 
@@ -261,7 +353,7 @@ class CrossrefClient:
     def __init__(
         self,
         *,
-        http_get: HttpGet = default_http_get,
+        http_get: HttpGet = polite_http_get,
         timeout: float = DEFAULT_TIMEOUT,
         mailto: str | None = None,
         user_agent: str | None = None,
@@ -352,7 +444,7 @@ class DoiContentNegotiationClient:
     def __init__(
         self,
         *,
-        http_get: HttpGet = default_http_get,
+        http_get: HttpGet = polite_http_get,
         timeout: float = DEFAULT_TIMEOUT,
         user_agent: str | None = None,
         base_url: str = DOI_ORG_BASE,
@@ -402,7 +494,7 @@ class PubMedClient:
     def __init__(
         self,
         *,
-        http_get: HttpGet = default_http_get,
+        http_get: HttpGet = polite_http_get,
         timeout: float = DEFAULT_TIMEOUT,
         api_key: str | None = None,
         mailto: str | None = None,

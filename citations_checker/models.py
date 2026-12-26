@@ -16,7 +16,7 @@ EXIT_INVALID_AND_NETWORK = 4
 EXIT_CODE_DESCRIPTIONS = {
     EXIT_OK: "All citations verified with no errors, retractions, or network failures.",
     EXIT_INVALID: "One or more citations failed validation (mismatch, retraction, unknown DOI/PMID, or low-confidence match).",
-    EXIT_USAGE: "Invalid CLI arguments or unreadable input file.",
+    EXIT_USAGE: "Invalid CLI arguments, unreadable input file, or no references found in it.",
     EXIT_NETWORK_ERROR: "One or more network or upstream service failures occurred (no invalid citations detected).",
     EXIT_INVALID_AND_NETWORK: "Both invalid/flagged citations and network/upstream failures occurred.",
 }
@@ -56,6 +56,7 @@ class WorkMetadata:
     retracted: bool = False
     retraction_reasons: list[str] = field(default_factory=list)
     expression_of_concern: bool = False
+    notice_for: str | None = None  # DOI of the retracted paper, if this record is the notice
     raw: dict[str, Any] = field(default_factory=dict)
 
 

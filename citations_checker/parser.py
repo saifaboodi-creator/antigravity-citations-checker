@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,12 @@ _DOI_EXTRACT_RE = re.compile(r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)(10\.\d{4,
 _PMID_EXTRACT_RE = re.compile(r"pmid:\s*(\d+)", re.I)
 _BIB_ENTRY_RE = re.compile(r"@\w+\s*\{\s*([^,\s]+)\s*,", re.M)
 _BIB_FIELD_RE = re.compile(r"(\w+)\s*=\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\}|\"([^\"]*)\"|(\w+))", re.S)
-_REF_LINE_RE = re.compile(r"^(\d+)\.\s+(.+)$")
+# "1. ", "1) ", "(1) " or "[1] "
+_REF_LINE_RE = re.compile(r"^(?:\[(\d+)\]|\((\d+)\)|(\d+)[.)])\s+(.+)$")
+_REF_HEADING_RE = re.compile(r"^(#{1,6})\s*references\s*:?\s*#*\s*$", re.I | re.M)
+_BULLET_RE = re.compile(r"^[-*+\u2022]\s+")
+
+_log = logging.getLogger(__name__)
 
 
 def _coerce_authors(raw: Any) -> list[str]:
@@ -97,6 +103,12 @@ def parse_json_citations(text: str) -> list[Citation]:
     return citations
 
 
+def _split_bibtex_authors(raw: str | None) -> list[str]:
+    """Split a BibTeX author field. Only 'and' separates names; 'Smith, John' is one."""
+    names = [n.strip() for n in re.split(r"\s+and\s+", raw or "", flags=re.I) if n.strip()]
+    return ["et al." if n.lower() == "others" else n for n in names]
+
+
 def parse_bibtex_citations(text: str) -> list[Citation]:
     """Parse citations from BibTeX entries."""
     citations: list[Citation] = []
@@ -121,7 +133,7 @@ def parse_bibtex_citations(text: str) -> list[Citation]:
             Citation(
                 id=key,
                 title=fields.get("title"),
-                authors=_coerce_authors(fields.get("author")),
+                authors=_split_bibtex_authors(fields.get("author")),
                 journal=fields.get("journal") or fields.get("booktitle"),
                 volume=fields.get("volume"),
                 pages=fields.get("pages"),
@@ -133,20 +145,57 @@ def parse_bibtex_citations(text: str) -> list[Citation]:
     return citations
 
 
+def _reference_entries(text: str) -> list[tuple[str, str]]:
+    """Return (id, body) for each reference line, warning about lines left unread.
+
+    Numbered lines are used when there are any. Otherwise every line holding a
+    year, DOI, or PMID is taken as one reference.
+    """
+    heading = _REF_HEADING_RE.search(text)
+    if heading:
+        section = text[heading.end():]
+        # Stop at the next heading of the same or a higher level.
+        following = re.search(rf"^#{{1,{len(heading.group(1))}}}\s+\S", section, re.M)
+        if following:
+            section = section[: following.start()]
+    else:
+        section = text
+    lines = [s for s in (line.strip() for line in section.splitlines()) if s and not s.startswith("#")]
+
+    entries: list[tuple[str, str]] = []
+    unread: list[str] = []
+    for line in lines:
+        match = _REF_LINE_RE.match(line)
+        if match:
+            entries.append((match.group(1) or match.group(2) or match.group(3), match.group(4).strip()))
+        else:
+            unread.append(line)
+
+    numbered = bool(entries)
+    if not numbered:
+        unread = []
+        for line in lines:
+            body = _BULLET_RE.sub("", line)
+            if _YEAR_RE.search(body) or _DOI_EXTRACT_RE.search(body) or _PMID_EXTRACT_RE.search(body):
+                entries.append((str(len(entries) + 1), body))
+            else:
+                unread.append(line)
+
+    # Without a heading, text around a numbered list is probably prose, not references.
+    if unread and entries and (heading or not numbered):
+        _log.warning(
+            "%d line(s) in the reference list were not read as references; first: %r",
+            len(unread),
+            unread[0][:80],
+        )
+    return entries
+
+
 def parse_text_references(text: str) -> list[Citation]:
-    """Parse numbered Vancouver-style references (e.g. from a Markdown '## References' section)."""
-    section = text
-    if "## References" in text:
-        section = text.split("## References", 1)[1]
+    """Parse Vancouver-style references, one per line, numbered or not."""
 
     citations: list[Citation] = []
-    for line in section.splitlines():
-        stripped = line.strip()
-        match = _REF_LINE_RE.match(stripped)
-        if not match:
-            continue
-        cid, body = match.group(1), match.group(2).strip()
-
+    for cid, body in _reference_entries(text):
         doi_match = _DOI_EXTRACT_RE.search(body)
         doi = normalize_doi(doi_match.group(1)) if doi_match else None
 
