@@ -1,0 +1,72 @@
+{
+  "status": "ok",
+  "message": {
+    "DOI": "10.4012/dmj.2012-144",
+    "title": [
+      "Fluoride release and recharge abilities of contemporary fluoride-containing restorative materials and dental adhesives"
+    ],
+    "subtitle": [],
+    "author": [
+      {
+        "given": "Dimitrios",
+        "family": "DIONYSOPOULOS"
+      },
+      {
+        "given": "Eugenia",
+        "family": "KOLINIOTOU-KOUMPIA"
+      },
+      {
+        "given": "Maria",
+        "family": "HELVATZOGLOU-ANTONIADES"
+      },
+      {
+        "given": "Nikolaos",
+        "family": "KOTSANOS"
+      }
+    ],
+    "container-title": [
+      "Dental Materials Journal"
+    ],
+    "short-container-title": [
+      "Dent. Mater. J."
+    ],
+    "volume": "32",
+    "page": "296-304",
+    "issued": {
+      "date-parts": [
+        [
+          2013
+        ]
+      ]
+    },
+    "published-print": {
+      "date-parts": [
+        [
+          2013
+        ]
+      ]
+    },
+    "updated-by": [
+      {
+        "DOI": "10.4012/dmj.2012-144-e",
+        "type": "retraction",
+        "label": "Retraction",
+        "source": "retraction-watch",
+        "updated": {
+          "date-parts": [
+            [
+              2015,
+              6,
+              3
+            ]
+          ],
+          "date-time": "2015-06-03T00:00:00Z",
+          "timestamp": 1433289600000
+        },
+        "record-id": "3865"
+      }
+    ],
+    "relation": {},
+    "type": "journal-article"
+  }
+}

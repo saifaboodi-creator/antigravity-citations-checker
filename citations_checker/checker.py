@@ -344,6 +344,10 @@ class CitationChecker:
         if work.expression_of_concern:
             result.expression_of_concern = True
             result.warnings.append(f"{work.source}: paper has an expression of concern")
+        if work.notice_for:
+            result.warnings.append(
+                f"{work.source}: this DOI is a retraction notice for {work.notice_for}, not the paper itself"
+            )
 
     def _check_doi(self, result: CheckResult, citation: Citation, norm_doi: str) -> None:
         work: WorkMetadata | None = None
@@ -405,6 +409,15 @@ class CitationChecker:
             ((cand, score_candidate(citation, cand)) for cand in candidates),
             key=lambda pair: pair[1],
         )
+        if best_work.notice_for and not citation.title.lower().lstrip(" [").startswith("retract"):
+            # "Retraction: X" outranked X itself; check the paper, not its notice.
+            try:
+                paper = self.crossref_client.get_work(best_work.notice_for)
+            except NetworkError as exc:
+                result.network_errors.append(f"Crossref DOI lookup failed for {best_work.notice_for}: {exc}")
+                return
+            if paper is not None:
+                best_work, best_score = paper, score_candidate(citation, paper)
         result.source = "crossref-search"
         result.matched_doi = best_work.doi
         result.matched_title = best_work.title

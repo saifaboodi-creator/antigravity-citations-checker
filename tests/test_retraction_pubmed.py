@@ -27,7 +27,7 @@ def _pubmed(pmid: str, entry: dict) -> HttpResponse:
 
 
 class TestRetractionAndPubMed(unittest.TestCase):
-    def test_crossref_update_to_retraction_flagged(self) -> None:
+    def test_crossref_updated_by_retraction_flagged(self) -> None:
         work = {
             "DOI": "10.1000/retracted1",
             "title": ["Claimed breakthrough in composite resin"],
@@ -36,7 +36,7 @@ class TestRetractionAndPubMed(unittest.TestCase):
             "volume": "12",
             "page": "1-9",
             "issued": {"date-parts": [[2020]]},
-            "update-to": [
+            "updated-by": [
                 {
                     "type": "retraction",
                     "label": "Retraction",
@@ -104,7 +104,7 @@ class TestRetractionAndPubMed(unittest.TestCase):
             "author": [{"family": "Chen", "given": "Wei"}],
             "container-title": ["Clinical Journal"],
             "issued": {"date-parts": [[2021]]},
-            "update-to": [{"type": "expression_of_concern", "label": "Expression of concern"}],
+            "updated-by": [{"type": "expression_of_concern", "label": "Expression of concern"}],
         }
 
         def fake_get(url: str, headers: dict[str, str], timeout: float) -> HttpResponse:

@@ -1,0 +1,65 @@
+{
+  "status": "ok",
+  "message": {
+    "DOI": "10.4012/dmj.2013-267-e",
+    "title": [
+      "Retraction: Dentine bonding agents comprising calcium-silicates to support proactive dental care: Origins, development and future"
+    ],
+    "subtitle": [],
+    "author": [
+      {
+        "given": "Andrea Corrado",
+        "family": "PROFETA"
+      }
+    ],
+    "container-title": [
+      "Dental Materials Journal"
+    ],
+    "short-container-title": [
+      "Dent. Mater. J.",
+      "Dental Materials Journal"
+    ],
+    "volume": "39",
+    "page": "1103-1103",
+    "issued": {
+      "date-parts": [
+        [
+          2020,
+          11,
+          27
+        ]
+      ]
+    },
+    "published-print": {
+      "date-parts": [
+        [
+          2020,
+          11,
+          27
+        ]
+      ]
+    },
+    "update-to": [
+      {
+        "DOI": "10.4012/dmj.2013-267",
+        "type": "retraction",
+        "label": "Retraction",
+        "source": "retraction-watch",
+        "updated": {
+          "date-parts": [
+            [
+              2020,
+              9,
+              22
+            ]
+          ],
+          "date-time": "2020-09-22T00:00:00Z",
+          "timestamp": 1600732800000
+        },
+        "record-id": "24721"
+      }
+    ],
+    "relation": {},
+    "type": "journal-article"
+  }
+}

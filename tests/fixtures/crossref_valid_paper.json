@@ -1,0 +1,77 @@
+{
+  "status": "ok",
+  "message": {
+    "DOI": "10.1111/jcpe.12935",
+    "title": [
+      "A new classification scheme for periodontal and peri‐implant diseases and conditions – Introduction and key changes from the 1999 classification"
+    ],
+    "subtitle": [],
+    "author": [
+      {
+        "given": "Jack G.",
+        "family": "Caton"
+      },
+      {
+        "given": "Gary",
+        "family": "Armitage"
+      },
+      {
+        "given": "Tord",
+        "family": "Berglundh"
+      },
+      {
+        "given": "Iain L.C.",
+        "family": "Chapple"
+      },
+      {
+        "given": "Søren",
+        "family": "Jepsen"
+      },
+      {
+        "given": "Kenneth S.",
+        "family": "Kornman"
+      },
+      {
+        "given": "Brian L.",
+        "family": "Mealey"
+      },
+      {
+        "given": "Panos N.",
+        "family": "Papapanou"
+      },
+      {
+        "given": "Mariano",
+        "family": "Sanz"
+      },
+      {
+        "given": "Maurizio S.",
+        "family": "Tonetti"
+      }
+    ],
+    "container-title": [
+      "Journal of Clinical Periodontology"
+    ],
+    "short-container-title": [
+      "J Clinic Periodontology"
+    ],
+    "volume": "45",
+    "issued": {
+      "date-parts": [
+        [
+          2018,
+          6
+        ]
+      ]
+    },
+    "published-print": {
+      "date-parts": [
+        [
+          2018,
+          6
+        ]
+      ]
+    },
+    "relation": {},
+    "type": "journal-article"
+  }
+}
